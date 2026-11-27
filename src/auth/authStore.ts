@@ -24,6 +24,15 @@ export const AUTH_ERRORS: Record<AuthError, string> = {
 
 export const DEMO_CREDENTIALS = { login: 'demo', password: 'demo12345' }
 
+/** Демо-аккаунт для свежего localStorage: пароль уже хэширован с солью. */
+const DEMO_USER: AuthUser = {
+  id: 'demo-user',
+  login: DEMO_CREDENTIALS.login,
+  salt: 'car-service-book-demo-salt',
+  passwordHash: '8413ea22dd7aecf6c9051bc06e6f991de8c89f9007ce083b72c398a46eea15f1',
+  createdAt: '2026-01-01T00:00:00.000Z',
+}
+
 interface AuthState {
   users: AuthUser[]
   currentUserId: string | null
@@ -49,8 +58,8 @@ function isValid(login: string, password: string): boolean {
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
-      users: [],
-      currentUserId: null,
+      users: [DEMO_USER],
+      currentUserId: DEMO_USER.id,
       error: null,
       pending: false,
       hasHydrated: false,
@@ -117,12 +126,20 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'car-service-book-auth',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         users: state.users,
         currentUserId: state.currentUserId,
       }),
+      migrate: (persisted) => {
+        const previous = (persisted ?? {}) as Partial<AuthState>
+        const users = (previous.users ?? []).filter((user) => user.login !== DEMO_CREDENTIALS.login)
+        return {
+          users: [...users, DEMO_USER],
+          currentUserId: previous.currentUserId ?? DEMO_USER.id,
+        }
+      },
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true)
       },

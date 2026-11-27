@@ -9,6 +9,10 @@ interface Props {
   slot: PhotoSlotKey
   label: string
   photo?: string
+  /** Второй слой поверх основного фото (например, цветная версия). */
+  overlayPhoto?: string
+  /** Плавно проявлять второй слой через opacity. */
+  showOverlay?: boolean
 }
 
 function EmptyMark() {
@@ -20,7 +24,14 @@ function EmptyMark() {
   )
 }
 
-export default function PhotoSlot({ carId, slot, label, photo }: Props) {
+export default function PhotoSlot({
+  carId,
+  slot,
+  label,
+  photo,
+  overlayPhoto,
+  showOverlay = false,
+}: Props) {
   const setCarPhoto = useGarageStore((state) => state.setCarPhoto)
 
   const inputRef = useRef<HTMLInputElement>(null)
@@ -69,7 +80,19 @@ export default function PhotoSlot({ carId, slot, label, photo }: Props) {
     >
       <label className="photo-slot-target" htmlFor={inputId}>
         {photo ? (
-          <img className="photo-image" src={photo} alt={label} />
+          overlayPhoto ? (
+            <span className="photo-layers">
+              <img className="photo-image" src={photo} alt={label} />
+              <img
+                className={`photo-image photo-image--overlay${showOverlay ? ' is-visible' : ''}`}
+                src={overlayPhoto}
+                alt=""
+                aria-hidden="true"
+              />
+            </span>
+          ) : (
+            <img className="photo-image" src={photo} alt={label} />
+          )
         ) : (
           <span className="photo-empty">
             <EmptyMark />

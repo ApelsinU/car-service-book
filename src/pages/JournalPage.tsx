@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Page from '../components/Page'
 import { formatDate, formatMileage, formatMoney, formatNumber } from '../lib/format'
 import { yandexMapsUrl } from '../lib/maps'
+import { exportJournalPdf } from '../lib/pdfExport'
 import { entrySplit, searchEntries, sumEntries } from '../store/selectors'
 import { useGarageStore } from '../store/useGarageStore'
 import { useMyGarage } from '../store/useMyGarage'
@@ -15,6 +16,8 @@ export default function JournalPage() {
 
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
 
   const carFilter = searchParams.get('car') ?? ''
 
@@ -37,6 +40,18 @@ export default function JournalPage() {
     setSearchParams(next, { replace: true })
   }
 
+  const handleExport = async () => {
+    setExporting(true)
+    setExportError('')
+    try {
+      await exportJournalPdf({ cars, entries: visible, carId: carFilter || undefined })
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Не удалось сформировать PDF')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <Page
       title="Журнал работ"
@@ -44,11 +59,23 @@ export default function JournalPage() {
         totals.parts,
       )} · работы ${formatMoney(totals.work)}`}
       actions={
-        <Link className="btn btn-primary" to="/new">
-          Новая запись
-        </Link>
+        <>
+          <button
+            className="btn"
+            type="button"
+            disabled={exporting || visible.length === 0}
+            onClick={handleExport}
+          >
+            {exporting ? 'Формирую PDF…' : 'Экспорт PDF'}
+          </button>
+          <Link className="btn btn-primary" to="/new">
+            Новая запись
+          </Link>
+        </>
       }
     >
+      {exportError && <p className="export-error">{exportError}</p>}
+
       <section className="panel">
         <div className="toolbar">
           <label className="field toolbar-search">

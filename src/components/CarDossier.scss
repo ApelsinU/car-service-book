@@ -255,6 +255,7 @@
 .dossier-photo--hero {
   height: clamp(260px, 32vw, 440px);
   background-color: var(--hero-bg, rgba(255, 255, 255, 0.4));
+  transition: background-color 1200ms cubic-bezier(0.4, 0, 0.2, 1);
 
   // Слот перекрывает фон секции своим --paper — красим его тем же цветом,
   // чтобы поля вокруг изображения не отличались от фона картинки.
@@ -266,6 +267,12 @@
   .photo-image {
     object-fit: contain;
     object-position: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dossier-photo--hero {
+    transition: none;
   }
 }
 

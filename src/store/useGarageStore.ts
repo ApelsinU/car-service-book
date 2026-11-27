@@ -1,8 +1,10 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import garageSeed from '../data/garage-seed.json'
+import { assetUrl } from '../lib/assetUrl'
 import { CAR_PRESETS, presetPhotos, presetToCar } from '../lib/carPresets'
 import { createId } from '../lib/id'
-import type { Car, PhotoSlot, Reminder, WorkEntry } from '../types'
+import type { Car, CarPhotos, PhotoSlot, Reminder, WorkEntry } from '../types'
 
 type CarInput = Omit<Car, 'id' | 'createdAt'>
 type CarPatch = Partial<Omit<Car, 'id'>>
@@ -11,7 +13,29 @@ type EntryPatch = Partial<Omit<WorkEntry, 'id'>>
 type ReminderInput = Omit<Reminder, 'id' | 'createdAt' | 'done'>
 type ReminderPatch = Partial<Omit<Reminder, 'id'>>
 
-const STORE_VERSION = 8
+interface SeededGarage {
+  cars: Car[]
+  entries: WorkEntry[]
+  reminders: Reminder[]
+  activeCarId: string | null
+}
+
+/** Стартовые данные для свежего localStorage (в том числе GitHub Pages). */
+function seededGarage(): SeededGarage {
+  return {
+    cars: garageSeed.cars.map((car) => ({
+      ...car,
+      photos: Object.fromEntries(
+        Object.entries(car.photos ?? {}).map(([slot, path]) => [slot, assetUrl(path)]),
+      ) as CarPhotos,
+    })) as Car[],
+    entries: garageSeed.entries as WorkEntry[],
+    reminders: garageSeed.reminders as Reminder[],
+    activeCarId: garageSeed.activeCarId,
+  }
+}
+
+const STORE_VERSION = 9
 
 export interface GarageState {
   cars: Car[]
@@ -212,14 +236,16 @@ function garageFrom(snapshot: GarageSnapshot) {
   }
 }
 
+const initialGarage = seededGarage()
+
 export const useGarageStore = create<GarageState>()(
   persist(
     (set) => ({
-      cars: [],
-      entries: [],
-      reminders: [],
-      activeCarId: null,
-      presetsSeeded: false,
+      cars: initialGarage.cars,
+      entries: initialGarage.entries,
+      reminders: initialGarage.reminders,
+      activeCarId: initialGarage.activeCarId,
+      presetsSeeded: true,
       hasHydrated: false,
 
       setActiveCar: (activeCarId) => set({ activeCarId }),
@@ -348,8 +374,13 @@ export const useGarageStore = create<GarageState>()(
       }),
       migrate: (persisted) => {
         const previous = (persisted ?? {}) as Partial<GarageState> & { cars?: PersistedCar[] }
+        const normalized = normalizeGarage(previous)
+        // На GitHub Pages мог сохраниться пустой гараж старой версии — заменяем его демо-данными.
+        if (normalized.cars.length === 0) {
+          return { ...seededGarage(), presetsSeeded: true }
+        }
         return {
-          ...garageFrom(normalizeGarage(previous)),
+          ...garageFrom(normalized),
           presetsSeeded: true,
         }
       },

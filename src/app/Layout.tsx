@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import gsap from 'gsap'
 import { useAuthStore } from '../auth/authStore'
+import { assetUrl } from '../lib/assetUrl'
 import { useGarageStore } from '../store/useGarageStore'
 import './Layout.scss'
 
@@ -40,7 +41,13 @@ export default function Layout() {
       <header className="shell-header">
         <div className="shell-header-inner">
           <div className="brand">
-            <span className="brand-mark">КСБ</span>
+            <img
+              className="brand-mark"
+              src={assetUrl('/brand-logo.png')}
+              alt="КСБ — книга обслуживания"
+              width={96}
+              height={31}
+            />
             <span className="brand-text">
               <strong>КНИГА ОБСЛУЖИВАНИЯ</strong>
               <small>ТЕХНИЧЕСКОЕ ДОСЬЕ / ГАРАЖ</small>

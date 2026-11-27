@@ -1,0 +1,140 @@
+{
+  "cars": [
+    {
+      "id": "add79735-8f80-4261-b889-aa63e6bc3017",
+      "make": "Kia",
+      "model": "Sorento",
+      "year": 2015,
+      "plate": "A123BC-7",
+      "vin": "X7JSG7SDFSD7FGSD",
+      "mileage": 100200,
+      "createdAt": "2026-09-29T14:15:38.945Z",
+      "photos": {
+        "main": "assets/banner-views/kia-sorento-main.webp",
+        "front": "assets/banner-views/kia-sorento-front.webp",
+        "rear": "assets/banner-views/kia-sorento-rear.webp",
+        "profile": "assets/banner-views/kia-sorento-profile.webp",
+        "top": "assets/banner-views/kia-sorento-top.webp"
+      }
+    },
+    {
+      "id": "preset-bmw-e36",
+      "make": "BMW",
+      "model": "E36",
+      "year": 1995,
+      "plate": "",
+      "vin": "",
+      "mileage": 0,
+      "createdAt": "2026-11-27T12:51:00.516Z",
+      "photos": {
+        "main": "assets/banner-views/bmw-main.webp",
+        "front": "assets/banner-views/bmw-front.webp",
+        "rear": "assets/banner-views/bmw-rear.webp",
+        "profile": "assets/banner-views/bmw-profile.webp",
+        "top": "assets/banner-views/bmw-top.webp"
+      }
+    },
+    {
+      "id": "preset-mercedes-c207",
+      "make": "Mercedes",
+      "model": "C207",
+      "year": 2014,
+      "plate": "",
+      "vin": "",
+      "mileage": 0,
+      "createdAt": "2026-11-27T12:51:00.516Z",
+      "photos": {
+        "main": "assets/banner-views/mercedes-main.webp",
+        "front": "assets/banner-views/mercedes-front.webp",
+        "rear": "assets/banner-views/mercedes-rear.webp",
+        "profile": "assets/banner-views/mercedes-profile.webp",
+        "top": "assets/banner-views/mercedes-top.webp"
+      }
+    },
+    {
+      "id": "preset-geely-atlas",
+      "make": "Geely",
+      "model": "Atlas",
+      "year": 2019,
+      "plate": "",
+      "vin": "",
+      "mileage": 0,
+      "createdAt": "2026-11-27T12:51:00.516Z",
+      "photos": {
+        "main": "assets/banner-views/geely-main.webp",
+        "front": "assets/banner-views/geely-front.webp",
+        "rear": "assets/banner-views/geely-rear.webp",
+        "profile": "assets/banner-views/geely-profile.webp",
+        "top": "assets/banner-views/geely-top.webp"
+      }
+    },
+    {
+      "id": "preset-peugeot-301",
+      "make": "Peugeot",
+      "model": "301",
+      "year": 2016,
+      "plate": "",
+      "vin": "",
+      "mileage": 0,
+      "createdAt": "2026-11-27T12:51:00.516Z",
+      "photos": {
+        "main": "assets/banner-views/peugeot-main.webp",
+        "front": "assets/banner-views/peugeot-front.webp",
+        "rear": "assets/banner-views/peugeot-rear.webp",
+        "profile": "assets/banner-views/peugeot-profile.webp",
+        "top": "assets/banner-views/peugeot-top.webp"
+      }
+    },
+    {
+      "id": "preset-yamaha-mt07",
+      "make": "Yamaha",
+      "model": "MT-07",
+      "year": 2018,
+      "plate": "",
+      "vin": "",
+      "mileage": 0,
+      "createdAt": "2026-11-27T14:07:04.636Z",
+      "photos": {
+        "main": "assets/banner-views/yamaha-main.webp",
+        "front": "assets/banner-views/yamaha-front.webp",
+        "rear": "assets/banner-views/yamaha-rear.webp",
+        "profile": "assets/banner-views/yamaha-profile.webp",
+        "top": "assets/banner-views/yamaha-top.webp"
+      }
+    }
+  ],
+  "entries": [
+    {
+      "id": "ad0bd7c7-47f3-4104-9972-e5d805bef360",
+      "carId": "add79735-8f80-4261-b889-aa63e6bc3017",
+      "date": "2026-09-22",
+      "mileage": 100200,
+      "title": "Замена масла и фильтров",
+      "stationName": "Гранат Авто М",
+      "stationAddress": "",
+      "note": "Следующая замена через 8000км, мастер хороший",
+      "parts": [
+        {
+          "id": "f4372f91-b3e6-4e6c-b621-76ab3561b179",
+          "name": "Масло моторное 5W40",
+          "article": "5500101010",
+          "analog": "Motul",
+          "quantity": 1,
+          "unitPrice": 20
+        },
+        {
+          "id": "aa232bc4-3369-4231-8c21-049154363d69",
+          "name": "Фильтр масленый",
+          "article": "15151515",
+          "analog": "Knecht",
+          "quantity": 1,
+          "unitPrice": 10
+        }
+      ],
+      "workPrice": 50,
+      "createdAt": "2026-09-29T14:18:23.035Z"
+    }
+  ],
+  "reminders": [],
+  "activeCarId": "add79735-8f80-4261-b889-aa63e6bc3017"
+}

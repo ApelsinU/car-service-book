@@ -20,10 +20,11 @@ export default function CarDossier({ car, entries, reminders }: Props) {
   const presetViews = presetPhotos(preset)
   const photos = car.photos && Object.keys(car.photos).length > 0 ? car.photos : presetViews
   const coloredHero = presetHeroPhoto(preset, true)
+  const schematicHero = presetHeroPhoto(preset) ?? presetViews.main ?? photos.main
   const [heroColored, setHeroColored] = useState(false)
-  const heroPhoto =
-    (heroColored ? coloredHero : undefined) ?? presetHeroPhoto(preset) ?? presetViews.main ?? photos.main
-  const heroBackground = useImageBackgroundColor(heroPhoto)
+  const heroBackground = useImageBackgroundColor(
+    heroColored && coloredHero ? coloredHero : schematicHero,
+  )
   const heroStyle = heroBackground
     ? ({ '--hero-bg': heroBackground } as CSSProperties)
     : undefined
@@ -131,7 +132,9 @@ export default function CarDossier({ car, entries, reminders }: Props) {
               carId={car.id}
               slot="main"
               label="ГЛАВНОЕ ФОТО"
-              photo={heroPhoto}
+              photo={schematicHero}
+              overlayPhoto={coloredHero}
+              showOverlay={heroColored}
             />
             <div className="dossier-ruler">
               <span>ОБЩАЯ ДЛИНА · {dimension('length')}</span>
