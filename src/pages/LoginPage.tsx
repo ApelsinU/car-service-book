@@ -29,25 +29,11 @@ export default function LoginPage() {
   useEffect(() => {
     const ctx = gsap.context(() => {
       gsap.from('.auth-card > *', {
-        y: 24,
+        y: 20,
         opacity: 0,
-        duration: 0.5,
-        stagger: 0.07,
+        duration: 0.45,
+        stagger: 0.06,
         ease: 'power2.out',
-      })
-      gsap.from('.auth-orb', {
-        scale: 0,
-        opacity: 0,
-        duration: 1,
-        ease: 'power2.out',
-      })
-      gsap.to('.auth-orb', {
-        yPercent: 220,
-        xPercent: -60,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-        duration: 6,
       })
     }, root)
 
@@ -56,7 +42,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!error) return
-    gsap.fromTo(card.current, { x: -10 }, { x: 0, duration: 0.5, ease: 'elastic.out(1, 0.35)' })
+    gsap.fromTo(card.current, { x: -8 }, { x: 0, duration: 0.4, ease: 'elastic.out(1, 0.4)' })
   }, [error])
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -76,13 +62,21 @@ export default function LoginPage() {
 
   return (
     <div className="auth-page" ref={root}>
-      <div className="auth-orb" />
+      <div className="auth-frame" aria-hidden="true">
+        <span>КСБ / КОНТРОЛЬ ДОСТУПА</span>
+        <span>ДОК. № 001</span>
+      </div>
 
       <form className="auth-card" ref={card} onSubmit={handleSubmit} noValidate>
-        <h1 className="auth-title">
-          {mode === 'login' ? 'Вход' : 'Регистрация'}
-          <span className="auth-subtitle">Car Service Book</span>
-        </h1>
+        <header className="auth-card-head">
+          <span className="auth-index">
+            ДОСТУП / {mode === 'login' ? 'ВХОД' : 'РЕГИСТРАЦИЯ'}
+          </span>
+          <h1 className="auth-title">
+            {mode === 'login' ? 'Вход' : 'Регистрация'}
+          </h1>
+          <p className="auth-subtitle">КНИГА ОБСЛУЖИВАНИЯ · ТЕХНИЧЕСКОЕ ДОСЬЕ</p>
+        </header>
 
         <label className="field">
           <span className="field-label">Логин</span>
@@ -121,8 +115,8 @@ export default function LoginPage() {
           </p>
         )}
 
-        <button className="submit" type="submit" disabled={pending}>
-          {pending ? 'Проверяем...' : mode === 'login' ? 'Войти' : 'Создать аккаунт'}
+        <button className="btn btn-primary auth-submit" type="submit" disabled={pending}>
+          {pending ? 'ПРОВЕРКА...' : mode === 'login' ? 'ВОЙТИ' : 'СОЗДАТЬ АККАУНТ'}
         </button>
 
         <p className="switch">
@@ -135,6 +129,11 @@ export default function LoginPage() {
             {mode === 'login' ? 'Зарегистрироваться' : 'Войти'}
           </button>
         </p>
+
+        <footer className="auth-foot">
+          <span>ДОСТУП ПОЛЬЗОВАТЕЛЯ</span>
+          <span>РЕД. 01 / 2026</span>
+        </footer>
       </form>
     </div>
   )

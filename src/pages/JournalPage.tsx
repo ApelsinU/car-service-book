@@ -154,6 +154,9 @@ export default function JournalPage() {
                         <td className="num">{formatMoney(split.work)}</td>
                         <td className="num strong">{formatMoney(split.total)}</td>
                         <td className="actions">
+                          <Link className="btn btn-sm btn-warning" to={`/new?edit=${entry.id}`}>
+                            Редактировать
+                          </Link>
                           <button
                             className="btn btn-sm btn-danger"
                             type="button"

@@ -1,6 +1,6 @@
 .car-picker {
   max-width: 280px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .split {
@@ -11,20 +11,26 @@
 
 .split-bar {
   display: flex;
-  height: 18px;
-  border-radius: 999px;
-  overflow: hidden;
+  height: 16px;
+  border: 1px solid var(--ink);
   background: var(--code-bg);
 }
 
 .split-parts {
-  background: var(--accent);
+  background-color: var(--accent);
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.25) 0,
+    rgba(255, 255, 255, 0.25) 2px,
+    transparent 2px,
+    transparent 6px
+  );
   transition: width 0.4s ease;
 }
 
 .split-work {
-  background: var(--text);
-  opacity: 0.55;
+  background-color: var(--ink);
+  opacity: 0.65;
   transition: width 0.4s ease;
 }
 
@@ -39,8 +45,8 @@
   grid-template-columns: 14px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
-  font-size: 15px;
-  color: var(--text-h);
+  font: 12px/1.4 var(--mono);
+  color: var(--ink);
 
   strong {
     font-variant-numeric: tabular-nums;
@@ -50,7 +56,6 @@
 .dot {
   width: 12px;
   height: 12px;
-  border-radius: 50%;
 }
 
 .dot-parts {
@@ -58,13 +63,13 @@
 }
 
 .dot-work {
-  background: var(--text);
-  opacity: 0.55;
+  background: var(--ink);
+  opacity: 0.65;
 }
 
 .legend-share {
   min-width: 92px;
-  font-size: 13px;
+  font: 10px/1.3 var(--mono);
   text-align: right;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -72,14 +77,14 @@
 
 .legend-total {
   padding-top: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ink);
   font-weight: 600;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 16px;
+  gap: 14px;
   align-items: start;
 }
 

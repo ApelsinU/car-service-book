@@ -1,6 +1,9 @@
+export type PhotoSlot = 'main' | 'front' | 'rear' | 'profile' | 'top'
+
+export type CarPhotos = Partial<Record<PhotoSlot, string>>
+
 export interface Car {
   id: string
-  userId: string
   make: string
   model: string
   year: number
@@ -8,6 +11,7 @@ export interface Car {
   vin: string
   mileage: number
   createdAt: string
+  photos?: CarPhotos
 }
 
 export interface WorkPart {

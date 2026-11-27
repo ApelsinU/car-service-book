@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import CarBadge from '../components/CarBadge'
 import Page from '../components/Page'
 import { formatMoney } from '../lib/format'
 import { yandexMapsUrl } from '../lib/maps'
@@ -35,20 +36,40 @@ function toPart(draft: PartDraft): WorkPart {
 }
 
 export default function NewEntryPage() {
-  const { cars } = useMyGarage()
+  const { cars, entries } = useMyGarage()
   const addEntry = useGarageStore((state) => state.addEntry)
+  const updateEntry = useGarageStore((state) => state.updateEntry)
+  const activeCarId = useGarageStore((state) => state.activeCarId)
+  const setActiveCar = useGarageStore((state) => state.setActiveCar)
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const editId = searchParams.get('edit')
+  const editing = editId ? entries.find((entry) => entry.id === editId) : undefined
 
-  const lastCar = cars[0]
-  const [carId, setCarId] = useState(lastCar?.id ?? '')
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
-  const [mileage, setMileage] = useState('')
-  const [title, setTitle] = useState('')
-  const [stationName, setStationName] = useState('')
-  const [stationAddress, setStationAddress] = useState('')
-  const [workPrice, setWorkPrice] = useState('')
-  const [note, setNote] = useState('')
-  const [parts, setParts] = useState<PartDraft[]>([emptyPart()])
+  const initialCarId =
+    editing?.carId ?? cars.find((car) => car.id === activeCarId)?.id ?? cars[0]?.id ?? ''
+  const [selectedCarId, setSelectedCarId] = useState(initialCarId)
+  const [date, setDate] = useState(
+    () => editing?.date ?? new Date().toISOString().slice(0, 10),
+  )
+  const [mileage, setMileage] = useState(editing ? String(editing.mileage) : '')
+  const [title, setTitle] = useState(editing?.title ?? '')
+  const [stationName, setStationName] = useState(editing?.stationName ?? '')
+  const [stationAddress, setStationAddress] = useState(editing?.stationAddress ?? '')
+  const [workPrice, setWorkPrice] = useState(editing ? String(editing.workPrice) : '')
+  const [note, setNote] = useState(editing?.note ?? '')
+  const [parts, setParts] = useState<PartDraft[]>(
+    editing?.parts.length
+      ? editing.parts.map((part) => ({
+          id: part.id,
+          name: part.name,
+          article: part.article,
+          analog: part.analog,
+          quantity: String(part.quantity),
+          unitPrice: String(part.unitPrice),
+        }))
+      : [emptyPart()],
+  )
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
 
@@ -63,8 +84,13 @@ export default function NewEntryPage() {
   const workSum = Math.max(0, Number(workPrice) || 0)
   const mapsUrl = yandexMapsUrl(stationName, stationAddress)
 
-  const selectedCar = cars.find((car) => car.id === carId)
+  const selectedCar = cars.find((car) => car.id === selectedCarId)
   const mileageHint = selectedCar ? `Пробег авто: ${selectedCar.mileage} км` : ''
+  const selectedCarMeta = selectedCar
+    ? [selectedCar.year, selectedCar.plate, selectedCar.vin && `ВИН ${selectedCar.vin}`]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
 
   const setPart = (id: string, key: keyof Omit<PartDraft, 'id'>, value: string) => {
     setParts((prev) => prev.map((part) => (part.id === id ? { ...part, [key]: value } : part)))
@@ -86,7 +112,7 @@ export default function NewEntryPage() {
       setError('Сначала добавьте автомобиль в личном кабинете')
       return
     }
-    if (!carId) {
+    if (!selectedCarId) {
       setError('Выберите автомобиль')
       return
     }
@@ -104,8 +130,8 @@ export default function NewEntryPage() {
     }
 
     const normalizedMileage = Number(mileage)
-    addEntry({
-      carId,
+    const payload = {
+      carId: selectedCarId,
       date,
       mileage: Number.isFinite(normalizedMileage) && normalizedMileage >= 0 ? normalizedMileage : 0,
       title: title.trim(),
@@ -114,15 +140,33 @@ export default function NewEntryPage() {
       note: note.trim(),
       parts: previewParts,
       workPrice: workSum,
-    })
+    }
+
+    if (editing) updateEntry(editing.id, payload)
+    else addEntry(payload)
 
     setDone(true)
     navigate('/journal')
   }
 
+  if (editId && !editing) {
+    return (
+      <Page title="Запись не найдена" subtitle="Вернитесь в журнал и выберите запись">
+        <section className="panel">
+          <p className="empty">Запись не найдена</p>
+          <div className="submit-row">
+            <button className="btn" type="button" onClick={() => navigate('/journal')}>
+              В журнал
+            </button>
+          </div>
+        </section>
+      </Page>
+    )
+  }
+
   if (cars.length === 0) {
     return (
-      <Page title="Новая запись" subtitle="Сначала добавьте автомобиль">
+      <Page title={editing ? 'Редактирование записи' : 'Новая запись'} subtitle="Сначала добавьте автомобиль">
         <section className="panel">
           <p className="empty">В личном кабинете пока нет ни одного автомобиля</p>
         </section>
@@ -131,17 +175,30 @@ export default function NewEntryPage() {
   }
 
   return (
-    <Page title="Новая запись в журнал" subtitle="Заполните данные о работах">
+    <Page
+      title={editing ? 'Редактирование записи' : 'Новая запись в журнал'}
+      subtitle={editing ? 'Измените данные о работах' : 'Заполните данные о работах'}
+    >
       <form className="entry-form" onSubmit={handleSubmit} noValidate>
         <section className="panel">
           <h2 className="panel-title">Автомобиль и дата</h2>
+          {selectedCar && (
+            <CarBadge
+              make={selectedCar.make}
+              model={selectedCar.model}
+              meta={selectedCarMeta}
+            />
+          )}
           <div className="form-grid">
             <label className="field">
               <span className="field-label">Автомобиль *</span>
               <select
                 className="field-select"
-                value={carId}
-                onChange={(event) => setCarId(event.target.value)}
+                value={selectedCarId}
+                onChange={(event) => {
+                  setSelectedCarId(event.target.value)
+                  setActiveCar(event.target.value)
+                }}
               >
                 {cars.map((car) => (
                   <option key={car.id} value={car.id}>
@@ -371,13 +428,13 @@ export default function NewEntryPage() {
           )}
           {done && (
             <p className="alert alert-ok" role="status">
-              Запись сохранена
+              {editing ? 'Изменения сохранены' : 'Запись сохранена'}
             </p>
           )}
 
           <div className="submit-row">
             <button className="btn btn-primary" type="submit">
-              Сохранить запись
+              {editing ? 'Сохранить изменения' : 'Сохранить запись'}
             </button>
             <button className="btn" type="button" onClick={() => navigate('/journal')}>
               Отмена

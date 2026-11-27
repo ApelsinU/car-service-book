@@ -1,7 +1,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .page-head {
@@ -10,17 +10,18 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
 }
 
 .page-title {
   margin: 0;
-  font-size: 32px;
-  line-height: 1.15;
 }
 
 .page-subtitle {
-  margin: 4px 0 0;
-  font-size: 15px;
+  margin: 6px 0 0;
+  font: 11px/1.4 var(--mono);
+  letter-spacing: 0.8px;
   color: var(--text);
 }
 
@@ -33,5 +34,5 @@
 .page-body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }

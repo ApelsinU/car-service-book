@@ -1,7 +1,7 @@
 .toolbar {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: 14px;
 
   @media (max-width: 720px) {
     grid-template-columns: minmax(0, 1fr);
@@ -17,13 +17,13 @@
 }
 
 .muted {
+  font: 10px/1.4 var(--mono);
   color: var(--text);
-  font-size: 13px;
 }
 
 .note {
   margin: 4px 0 0;
-  font-size: 13px;
+  font: 11px/1.4 var(--mono);
   color: var(--text);
 }
 
@@ -36,11 +36,17 @@
 }
 
 .table-parts {
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .parts-total {
   margin: 10px 0 0;
-  font-size: 13px;
+  font: 10px/1.4 var(--mono);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
   color: var(--text);
+}
+
+.table .actions .btn + .btn {
+  margin-left: 6px;
 }

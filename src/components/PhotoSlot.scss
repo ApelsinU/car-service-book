@@ -1,0 +1,116 @@
+.photo-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 110px;
+  overflow: hidden;
+  border: 1px dashed var(--border-strong);
+  background: rgba(255, 255, 255, 0.45);
+
+  &.has-photo {
+    border-style: solid;
+    border-color: var(--border);
+    background: var(--paper);
+  }
+
+  &.is-dragging {
+    outline: 2px dashed var(--accent);
+    outline-offset: -4px;
+  }
+}
+
+.photo-slot-target {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.photo-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.photo-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: inherit;
+  padding: 12px;
+  color: var(--text);
+  text-align: center;
+}
+
+.photo-empty-mark {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 6px;
+  stroke: var(--text);
+  stroke-width: 1.2;
+  opacity: 0.4;
+}
+
+.photo-empty-title {
+  font: 600 10px/1.3 var(--mono);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.photo-empty-action {
+  font: 10px/1.3 var(--mono);
+  letter-spacing: 0.8px;
+  color: var(--accent);
+}
+
+.photo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.photo-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 7px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: rgba(247, 251, 252, 0.92);
+  font: 9px/1.2 var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.photo-status,
+.photo-error {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  padding: 5px 8px;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  text-align: center;
+}
+
+.photo-status {
+  background: rgba(29, 95, 138, 0.14);
+  color: var(--accent);
+}
+
+.photo-error {
+  background: rgba(180, 35, 24, 0.12);
+  color: #a32820;
+}
