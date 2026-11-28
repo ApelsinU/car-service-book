@@ -1,7 +1,9 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Page from '../components/Page'
 import { formatDate, formatMileage, formatMoney, formatNumber } from '../lib/format'
+import { entryKey, parseJournal } from '../lib/journalImport'
 import { yandexMapsUrl } from '../lib/maps'
 import { exportJournalPdf } from '../lib/pdfExport'
 import { entrySplit, searchEntries, sumEntries } from '../store/selectors'
@@ -13,11 +15,15 @@ export default function JournalPage() {
   const { cars, entries } = useMyGarage()
   const removeEntry = useGarageStore((state) => state.removeEntry)
   const [searchParams, setSearchParams] = useSearchParams()
+  const fileInput = useRef<HTMLInputElement>(null)
 
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
+  const [importing, setImporting] = useState(false)
+  const [importStatus, setImportStatus] = useState('')
+  const [importError, setImportError] = useState('')
 
   const carFilter = searchParams.get('car') ?? ''
 
@@ -52,6 +58,78 @@ export default function JournalPage() {
     }
   }
 
+  const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setImporting(true)
+    setImportStatus('')
+    setImportError('')
+
+    try {
+      const { readSheet } = await import('read-excel-file/browser')
+      const { car: sourceCar, entries: parsed } = parseJournal(await readSheet(file))
+      if (parsed.length === 0) throw new Error('В файле не найдено записей о обслуживании')
+
+      const state = useGarageStore.getState()
+      const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+      let target = carFilter ? state.cars.find((item) => item.id === carFilter) : undefined
+      if (!target && sourceCar) {
+        target = state.cars.find(
+          (item) =>
+            same(item.make, sourceCar.make) && same(item.model, sourceCar.model),
+        )
+      }
+
+      if (!target) {
+        const carId = state.addCar({
+          make: sourceCar?.make || 'Авто',
+          model: sourceCar?.model || 'Из журнала',
+          year: sourceCar?.year ?? 0,
+          plate: '',
+          vin: sourceCar?.vin ?? '',
+          mileage: sourceCar?.mileage ?? 0,
+          photos: {},
+        })
+        target = useGarageStore.getState().cars.find((item) => item.id === carId)
+      } else if (sourceCar) {
+        const patch: { year?: number; vin?: string } = {}
+        if (!target.year && sourceCar.year) patch.year = sourceCar.year
+        if (!target.vin && sourceCar.vin) patch.vin = sourceCar.vin
+        if (Object.keys(patch).length > 0) useGarageStore.getState().updateCar(target.id, patch)
+      }
+
+      if (!target) throw new Error('Не удалось определить автомобиль для импорта')
+
+      const seen = new Set(
+        state.entries.filter((entry) => entry.carId === target.id).map(entryKey),
+      )
+      const fresh = parsed.filter((entry) => {
+        const key = entryKey(entry)
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+      const created = useGarageStore
+        .getState()
+        .addEntries(fresh.map((entry) => ({ ...entry, carId: target.id })))
+
+      const label = `${target.make} ${target.model}`.trim()
+      const skipped = parsed.length - created.length
+      setImportStatus(
+        created.length > 0
+          ? `Импортировано ${created.length} записей в «${label}»${skipped > 0 ? `, пропущено дублей: ${skipped}` : ''}`
+          : `Новых записей нет — все ${parsed.length} уже есть в журнале «${label}»`,
+      )
+      if (created.length > 0) setCarFilter(target.id)
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : 'Не удалось прочитать XLSX-файл')
+    } finally {
+      setImporting(false)
+    }
+  }
+
   return (
     <Page
       title="Журнал работ"
@@ -60,6 +138,22 @@ export default function JournalPage() {
       )} · работы ${formatMoney(totals.work)}`}
       actions={
         <>
+          <button
+            className="btn"
+            type="button"
+            disabled={importing}
+            title="XLSX с колонками «Дата», «Пробег», «Что делал»"
+            onClick={() => fileInput.current?.click()}
+          >
+            {importing ? 'Читаю XLSX…' : 'Импорт XLSX'}
+          </button>
+          <input
+            ref={fileInput}
+            className="file-input"
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onChange={handleImport}
+          />
           <button
             className="btn"
             type="button"
@@ -75,6 +169,8 @@ export default function JournalPage() {
       }
     >
       {exportError && <p className="export-error">{exportError}</p>}
+      {importError && <p className="export-error">{importError}</p>}
+      {importStatus && <p className="import-status">{importStatus}</p>}
 
       <section className="panel">
         <div className="toolbar">

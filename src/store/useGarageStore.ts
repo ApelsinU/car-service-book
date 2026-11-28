@@ -55,6 +55,7 @@ export interface GarageState {
   setCarPhoto: (carId: string, slot: PhotoSlot, dataUrl: string) => void
 
   addEntry: (entry: EntryInput) => string
+  addEntries: (entries: EntryInput[]) => WorkEntry[]
   updateEntry: (id: string, patch: EntryPatch) => void
   removeEntry: (id: string) => void
 
@@ -317,6 +318,27 @@ export const useGarageStore = create<GarageState>()(
         }))
 
         return id
+      },
+
+      addEntries: (entries) => {
+        if (entries.length === 0) return []
+
+        const createdAt = new Date().toISOString()
+        const created = entries.map((entry) => ({ ...entry, id: createId(), createdAt }))
+        const maxMileage = new Map<string, number>()
+        for (const entry of created) {
+          maxMileage.set(entry.carId, Math.max(maxMileage.get(entry.carId) ?? 0, entry.mileage))
+        }
+
+        set((state) => ({
+          entries: [...state.entries, ...created],
+          cars: state.cars.map((car) => {
+            const mileage = maxMileage.get(car.id)
+            return mileage && mileage > car.mileage ? { ...car, mileage } : car
+          }),
+        }))
+
+        return created
       },
 
       updateEntry: (id, patch) =>

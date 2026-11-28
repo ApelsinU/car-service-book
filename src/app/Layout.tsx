@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import gsap from 'gsap'
 import { useAuthStore } from '../auth/authStore'
 import { assetUrl } from '../lib/assetUrl'
+import { getPreset, presetHeroPhoto } from '../lib/carPresets'
 import { useGarageStore } from '../store/useGarageStore'
 import './Layout.scss'
 
@@ -21,8 +22,18 @@ export default function Layout() {
     state.users.find((user) => user.id === state.currentUserId),
   )
   const logout = useAuthStore((state) => state.logout)
+  const cars = useGarageStore((state) => state.cars)
+  const activeCarId = useGarageStore((state) => state.activeCarId)
   const ensurePresets = useGarageStore((state) => state.ensurePresets)
   const hasHydrated = useGarageStore((state) => state.hasHydrated)
+
+  const activeCar = cars.find((car) => car.id === activeCarId) ?? cars[0] ?? null
+  const activePreset = activeCar ? getPreset(activeCar) : null
+  const activeCarPhoto = activeCar
+    ? presetHeroPhoto(activePreset!, true) ||
+      activeCar.photos?.main ||
+      (activePreset ? presetHeroPhoto(activePreset) : null)
+    : null
 
   useEffect(() => {
     if (hasHydrated) ensurePresets()
@@ -40,18 +51,45 @@ export default function Layout() {
     <div className="shell" ref={root}>
       <header className="shell-header">
         <div className="shell-header-inner">
-          <div className="brand">
-            <img
-              className="brand-mark"
-              src={assetUrl('/brand-logo.png')}
-              alt="КСБ — книга обслуживания"
-              width={96}
-              height={31}
-            />
-            <span className="brand-text">
-              <strong>КНИГА ОБСЛУЖИВАНИЯ</strong>
-              <small>ТЕХНИЧЕСКОЕ ДОСЬЕ / ГАРАЖ</small>
-            </span>
+          <div className={`brand${activeCar ? ' brand--car' : ''}`}>
+            {activeCar ? (
+              <>
+                {activeCarPhoto && (
+                  <img
+                    className="brand-mark brand-mark--car"
+                    src={activeCarPhoto}
+                    alt=""
+                    aria-hidden="true"
+                    width={150}
+                    height={48}
+                  />
+                )}
+                <span className="brand-text">
+                  <strong>
+                    {activeCar.make} {activeCar.model}
+                  </strong>
+                  <small>
+                    {[activeCar.year, activeCar.plate && `ГОС ${activeCar.plate}`]
+                      .filter(Boolean)
+                      .join(' · ') || 'ВЫБРАННОЕ АВТО'}
+                  </small>
+                </span>
+              </>
+            ) : (
+              <>
+                <img
+                  className="brand-mark"
+                  src={assetUrl('/brand-logo.png')}
+                  alt="КСБ — книга обслуживания"
+                  width={96}
+                  height={31}
+                />
+                <span className="brand-text">
+                  <strong>КНИГА ОБСЛУЖИВАНИЯ</strong>
+                  <small>ТЕХНИЧЕСКОЕ ДОСЬЕ / ГАРАЖ</small>
+                </span>
+              </>
+            )}
           </div>
 
           <nav className="nav">

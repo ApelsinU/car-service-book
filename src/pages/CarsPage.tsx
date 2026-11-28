@@ -86,7 +86,7 @@ export default function CarsPage() {
             const preset = getPreset(car)
             const carEntries = sortByDateDesc(entriesForCar(entries, car.id))
             const entryCount = carEntries.length
-            const visibleEntries = carEntries.slice(0, 3)
+            const visibleEntries = carEntries.slice(0, 1)
 
             return (
               <button
