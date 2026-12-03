@@ -11,6 +11,7 @@ type LoginLocationState = { from?: { pathname: string } }
 export default function LoginPage() {
   const [mode, setMode] = useState<Mode>('login')
   const [login, setLogin] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
   const error = useAuthStore((state) => state.error)
@@ -49,9 +50,13 @@ export default function LoginPage() {
     event.preventDefault()
 
     const success =
-      mode === 'login' ? await signIn(login, password) : await signUp(login, password)
+      mode === 'login' ? await signIn(login, password) : await signUp(login, email, password)
 
-    if (success) navigate(redirectTo, { replace: true })
+    if (success) {
+      // Новый аккаунт всегда попадает на главную, а не на страницу, с которой
+      // пользователя ранее перенаправили на форму входа.
+      navigate(mode === 'register' ? '/' : redirectTo, { replace: true })
+    }
   }
 
   const switchMode = (next: Mode) => {
@@ -93,6 +98,27 @@ export default function LoginPage() {
             }}
           />
         </label>
+
+        {mode === 'register' && (
+          <label className="field">
+            <span className="field-label">Email</span>
+            <input
+              className="field-input"
+              type="email"
+              name="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value)
+                if (error) clearError()
+              }}
+              placeholder="name@example.com"
+            />
+            <span className="field-hint">
+              По этому email вас смогут пригласить в семейный гараж.
+            </span>
+          </label>
+        )}
 
         <label className="field">
           <span className="field-label">Пароль</span>

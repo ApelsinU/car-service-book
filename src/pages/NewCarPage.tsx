@@ -4,6 +4,7 @@ import CarBadge from '../components/CarBadge'
 import Page from '../components/Page'
 import { CUSTOM_OPTION, MAKES, modelsOf } from '../lib/carCatalog'
 import { useGarageStore } from '../store/useGarageStore'
+import { useMyGarage } from '../store/useMyGarage'
 import './NewCarPage.scss'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -11,6 +12,7 @@ const CURRENT_YEAR = new Date().getFullYear()
 export default function NewCarPage() {
   const addCar = useGarageStore((state) => state.addCar)
   const setActiveCar = useGarageStore((state) => state.setActiveCar)
+  const { garage } = useMyGarage()
   const navigate = useNavigate()
 
   const [makeChoice, setMakeChoice] = useState('')
@@ -82,7 +84,11 @@ export default function NewCarPage() {
   return (
     <Page
       title="Новый автомобиль"
-      subtitle="Добавьте авто в свой гараж — фото и журнал можно заполнить позже"
+      subtitle={
+        garage
+          ? `Авто будет добавлено в гараж «${garage.name}» — фото и журнал можно заполнить позже`
+          : 'Добавьте авто в свой гараж — фото и журнал можно заполнить позже'
+      }
     >
       <form className="car-form" onSubmit={handleSubmit} noValidate>
         <section className="panel">

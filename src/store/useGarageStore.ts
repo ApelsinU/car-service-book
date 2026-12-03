@@ -1,13 +1,12 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { DEMO_USER_ID, useAuthStore } from '../auth/authStore'
+import { DEMO_USER_ID, normalizeEmail, useAuthStore, type AuthUser } from '../auth/authStore'
 import garageSeed from '../data/garage-seed.json'
 import { assetUrl } from '../lib/assetUrl'
 import {
   CAR_PRESETS,
   defaultPhotos,
   presetPhotos,
-  presetToCar,
   type CarPreset,
 } from '../lib/carPresets'
 import { createId } from '../lib/id'
@@ -30,6 +29,11 @@ export interface FamilyGarageInput {
   memberEmails: string[]
 }
 
+export interface FamilyGaragePatch {
+  name?: string
+  memberEmails?: string[]
+}
+
 interface SeededGarage {
   cars: Car[]
   entries: WorkEntry[]
@@ -45,6 +49,7 @@ interface PersistedGarageState {
   cars?: PersistedCar[]
   entries?: WorkEntry[]
   reminders?: Reminder[]
+  activeGarageId?: string | null
   activeCarId?: string | null
   presetsSeeded?: boolean
 }
@@ -54,10 +59,11 @@ interface NormalizedGarageState {
   cars: Car[]
   entries: WorkEntry[]
   reminders: Reminder[]
+  activeGarageId: string | null
   activeCarId: string | null
 }
 
-const STORE_VERSION = 11
+const STORE_VERSION = 12
 
 const DEMO_GARAGE_ID = 'garage-demo-user'
 
@@ -152,20 +158,18 @@ function seededDemoGarage(garageId: string): SeededGarage {
   }
 }
 
-/** Шесть предустановленных авто для нового личного гаража. */
-function presetGarage(garageId: string): SeededGarage {
-  const cars = CAR_PRESETS.map((preset) => presetToCar(preset, garageId))
-
+/** Новый аккаунт начинает с пустого гаража: авто добавляет сам пользователь. */
+function emptyGarage(): SeededGarage {
   return {
-    cars,
+    cars: [],
     entries: [],
     reminders: [],
-    activeCarId: cars[0]?.id ?? null,
+    activeCarId: null,
   }
 }
 
 function seedForUser(userId: string, garageId: string): SeededGarage {
-  return userId === DEMO_USER_ID ? seededDemoGarage(garageId) : presetGarage(garageId)
+  return userId === DEMO_USER_ID ? seededDemoGarage(garageId) : emptyGarage()
 }
 
 function createPersonalGarage(userId: string): Garage {
@@ -180,6 +184,65 @@ function createPersonalGarage(userId: string): Garage {
   }
 }
 
+function normalizedEmails(emails: string[]): string[] {
+  return [...new Set(emails.map((email) => normalizeEmail(email)).filter(Boolean))]
+}
+
+/** Пользователь является владельцем или участником гаража. */
+export function isGarageMember(
+  garage: Garage,
+  userId: string | null | undefined,
+  email?: string,
+): boolean {
+  if (!userId) return false
+  if (garage.ownerId === userId) return true
+  if (garage.kind !== 'family') return false
+
+  const normalized = normalizeEmail(email)
+  return Boolean(normalized) && garage.memberEmails.includes(normalized)
+}
+
+/** Личный гараж пользователя и все семейные гаражи, куда он приглашён. */
+export function accessibleGarages(
+  garages: Garage[],
+  userId: string | null | undefined,
+  email?: string,
+): Garage[] {
+  return garages
+    .filter((garage) => isGarageMember(garage, userId, email))
+    .sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === 'personal' ? -1 : 1
+      return a.createdAt.localeCompare(b.createdAt)
+    })
+}
+
+/** Авто гаража: созданные в нём и добавленные по семейной ссылке. */
+export function carsInGarage(cars: Car[], garageId: string | null | undefined): Car[] {
+  if (!garageId) return []
+
+  return cars.filter(
+    (car) => car.garageId === garageId || car.sharedGarageIds?.includes(garageId),
+  )
+}
+
+function authUserById(userId: string): AuthUser | undefined {
+  return useAuthStore.getState().users.find((user) => user.id === userId)
+}
+
+function currentAuthUser(): AuthUser | undefined {
+  const { users, currentUserId } = useAuthStore.getState()
+  return users.find((user) => user.id === currentUserId)
+}
+
+function resolveActiveGarage(
+  garages: Garage[],
+  activeGarageId: string | null,
+  user: AuthUser | undefined,
+): Garage | null {
+  const available = accessibleGarages(garages, user?.id, user?.email)
+  return available.find((garage) => garage.id === activeGarageId) ?? available[0] ?? null
+}
+
 function normalizedGarages(rawGarages: Garage[]): Garage[] {
   const seen = new Set<string>()
   const garages: Garage[] = []
@@ -192,9 +255,7 @@ function normalizedGarages(rawGarages: Garage[]): Garage[] {
       ...garage,
       kind: garage.kind === 'family' ? 'family' : 'personal',
       name: garage.name?.trim() || 'Личный гараж',
-      memberEmails: [...new Set((garage.memberEmails ?? []).map((email) => email.trim().toLowerCase()))].filter(
-        Boolean,
-      ),
+      memberEmails: normalizedEmails(garage.memberEmails ?? []),
       presetsSeeded: garage.presetsSeeded ?? true,
     })
   }
@@ -233,12 +294,17 @@ function normalizeGarageState(
   const reminders = uniqueById(source.reminders ?? []).filter((reminder) =>
     carIds.has(reminder.carId),
   )
+  const activeGarageId =
+    source.activeGarageId && garages.some((garage) => garage.id === source.activeGarageId)
+      ? source.activeGarageId
+      : (fallbackGarage?.id ?? garages[0]?.id ?? null)
+  const activeCars = carsInGarage(cars, activeGarageId)
   const activeCarId =
-    source.activeCarId && carIds.has(source.activeCarId)
+    source.activeCarId && activeCars.some((car) => car.id === source.activeCarId)
       ? source.activeCarId
-      : (cars[0]?.id ?? null)
+      : (activeCars[0]?.id ?? null)
 
-  return { garages, cars, entries, reminders, activeCarId }
+  return { garages, cars, entries, reminders, activeGarageId, activeCarId }
 }
 
 /**
@@ -275,19 +341,29 @@ export interface GarageState {
   cars: Car[]
   entries: WorkEntry[]
   reminders: Reminder[]
+  activeGarageId: string | null
   activeCarId: string | null
   hasHydrated: boolean
 
+  setActiveGarage: (id: string) => void
   setActiveCar: (id: string | null) => void
   setHasHydrated: (value: boolean) => void
 
-  /** Создаёт личный гараж пользователя при первом входе и возвращает его id. */
-  ensureUserGarage: (userId: string) => string
+  /**
+   * Создаёт личный гараж пользователя при первом входе и возвращает его id.
+   * `preferFamily` используется при входе: пустой личный гараж уступает
+   * семейному, в котором уже есть автомобили.
+   */
+  ensureUserGarage: (userId: string, preferFamily?: boolean) => string
   createFamilyGarage: (input: FamilyGarageInput) => string
+  updateFamilyGarage: (garageId: string, patch: FamilyGaragePatch) => void
+  leaveFamilyGarage: (garageId: string, email: string) => void
   /** Добавляет существующее авто в семейный гараж (без копирования). */
   addCarToFamilyGarage: (familyGarageId: string, carId: string) => void
   removeCarFromFamilyGarage: (familyGarageId: string, carId: string) => void
   removeGarage: (garageId: string) => void
+  /** Полностью удаляет данные аккаунта: гаражи, авто, записи и напоминания. */
+  deleteUserData: (userId: string) => void
 
   addCar: (car: CarInput) => string
   updateCar: (id: string, patch: CarPatch) => void
@@ -325,25 +401,40 @@ export const useGarageStore = create<GarageState>()(
       cars: initialGarage.cars,
       entries: initialGarage.entries,
       reminders: initialGarage.reminders,
+      activeGarageId: DEMO_GARAGE_ID,
       activeCarId: initialGarage.activeCarId,
       hasHydrated: false,
+
+      setActiveGarage: (garageId) => {
+        const user = currentAuthUser()
+        if (!user) return
+
+        const state = get()
+        const garage = accessibleGarages(state.garages, user.id, user.email).find(
+          (item) => item.id === garageId,
+        )
+        if (!garage) return
+
+        const garageCars = carsInGarage(state.cars, garage.id)
+        const activeCarId =
+          state.activeCarId && garageCars.some((car) => car.id === state.activeCarId)
+            ? state.activeCarId
+            : (garageCars[0]?.id ?? null)
+
+        set({ activeGarageId: garage.id, activeCarId })
+      },
 
       setActiveCar: (activeCarId) => set({ activeCarId }),
 
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
 
-      ensureUserGarage: (userId) => {
+      ensureUserGarage: (userId, preferFamily = false) => {
+        const user = authUserById(userId)
         const existing = get().garages.find(
           (garage) => garage.kind === 'personal' && garage.ownerId === userId,
         )
 
         if (existing) {
-          const garageCars = get().cars.filter((car) => car.garageId === existing.id)
-          const activeCarId =
-            get().activeCarId && garageCars.some((car) => car.id === get().activeCarId)
-              ? get().activeCarId
-              : (garageCars[0]?.id ?? null)
-
           if (!existing.presetsSeeded) {
             const seed = seedForUser(userId, existing.id)
             set((state) => ({
@@ -353,26 +444,71 @@ export const useGarageStore = create<GarageState>()(
               cars: [...state.cars, ...seed.cars],
               entries: [...state.entries, ...seed.entries],
               reminders: [...state.reminders, ...seed.reminders],
-              activeCarId: activeCarId ?? seed.activeCarId,
             }))
-            return existing.id
           }
 
-          if (activeCarId !== get().activeCarId) set({ activeCarId })
+          const state = get()
+          const resolved =
+            resolveActiveGarage(state.garages, state.activeGarageId, user) ?? existing
+          const resolvedCars = carsInGarage(state.cars, resolved.id)
+          // При входе в аккаунт, если личный гараж пуст, а семейный уже содержит
+          // авто, открываем семейный.
+          const familyWithCars =
+            preferFamily && resolved.kind === 'personal' && resolvedCars.length === 0
+              ? accessibleGarages(state.garages, userId, user?.email).find(
+                  (garage) =>
+                    garage.kind === 'family' &&
+                    carsInGarage(state.cars, garage.id).length > 0,
+                )
+              : undefined
+          const selected = familyWithCars ?? resolved
+          const garageCars = familyWithCars
+            ? carsInGarage(state.cars, familyWithCars.id)
+            : resolvedCars
+          const activeCarId =
+            state.activeCarId && garageCars.some((car) => car.id === state.activeCarId)
+              ? state.activeCarId
+              : (garageCars[0]?.id ?? null)
+
+          if (
+            state.activeGarageId !== selected.id ||
+            state.activeCarId !== activeCarId
+          ) {
+            set({ activeGarageId: selected.id, activeCarId })
+          }
+
           return existing.id
         }
 
         const garage = createPersonalGarage(userId)
         const seed = seedForUser(userId, garage.id)
 
-        set((state) => ({
-          garages: [...state.garages, { ...garage, presetsSeeded: true }],
-          cars: [...state.cars, ...seed.cars],
-          entries: [...state.entries, ...seed.entries],
-          reminders: [...state.reminders, ...seed.reminders],
-          // Не оставляем активным авто предыдущего пользователя.
-          activeCarId: seed.activeCarId ?? seed.cars[0]?.id ?? null,
-        }))
+        set((state) => {
+          const garages = [...state.garages, { ...garage, presetsSeeded: true }]
+          const cars = [...state.cars, ...seed.cars]
+          const entries = [...state.entries, ...seed.entries]
+          const reminders = [...state.reminders, ...seed.reminders]
+          const accessible = accessibleGarages(garages, userId, user?.email)
+          // Личный гараж нового аккаунта пуст. Если пользователя уже добавили
+          // в семейный гараж с автомобилями, при входе открываем его на главной.
+          const familyWithCars = preferFamily
+            ? accessible.find(
+                (item) =>
+                  item.kind === 'family' && carsInGarage(cars, item.id).length > 0,
+              )
+            : undefined
+          const selected = seed.cars.length > 0 ? garage : (familyWithCars ?? garage)
+          const selectedCars = carsInGarage(cars, selected.id)
+
+          return {
+            garages,
+            cars,
+            entries,
+            reminders,
+            activeGarageId: selected.id,
+            activeCarId: selectedCars[0]?.id ?? seed.activeCarId ?? null,
+          }
+        })
 
         return garage.id
       },
@@ -384,9 +520,7 @@ export const useGarageStore = create<GarageState>()(
           kind: 'family',
           ownerId,
           name: name.trim() || 'Семейный гараж',
-          memberEmails: [
-            ...new Set(memberEmails.map((email) => email.trim().toLowerCase()).filter(Boolean)),
-          ],
+          memberEmails: normalizedEmails(memberEmails),
           presetsSeeded: true,
           createdAt: new Date().toISOString(),
         }
@@ -396,73 +530,246 @@ export const useGarageStore = create<GarageState>()(
         return id
       },
 
-      addCarToFamilyGarage: (familyGarageId, carId) =>
+      updateFamilyGarage: (garageId, patch) =>
         set((state) => {
-          const familyGarage = state.garages.find(
-            (garage) => garage.id === familyGarageId && garage.kind === 'family',
+          const user = currentAuthUser()
+          const garage = state.garages.find(
+            (item) => item.id === garageId && item.kind === 'family',
           )
-          if (!familyGarage || !state.cars.some((car) => car.id === carId)) return state
+          if (!garage || !isGarageMember(garage, user?.id, user?.email)) return state
+
+          const isOwner = garage.ownerId === user?.id
 
           return {
-            cars: state.cars.map((car) =>
-              car.id === carId
+            garages: state.garages.map((item) =>
+              item.id === garageId
                 ? {
-                    ...car,
+                    ...item,
+                    name:
+                      patch.name !== undefined ? patch.name.trim() || item.name : item.name,
+                    memberEmails:
+                      patch.memberEmails !== undefined && isOwner
+                        ? normalizedEmails(patch.memberEmails)
+                        : item.memberEmails,
+                  }
+                : item,
+            ),
+          }
+        }),
+
+      leaveFamilyGarage: (garageId, email) => {
+        const normalized = normalizeEmail(email)
+        const user = currentAuthUser()
+        if (!normalized || !user || normalizeEmail(user.email) !== normalized) return
+
+        const garage = get().garages.find(
+          (item) => item.id === garageId && item.kind === 'family',
+        )
+        if (!garage || garage.ownerId === user.id) return
+
+        set((state) => ({
+          garages: state.garages.map((item) =>
+            item.id === garageId && item.kind === 'family'
+              ? {
+                  ...item,
+                  memberEmails: item.memberEmails.filter((member) => member !== normalized),
+                }
+              : item,
+          ),
+        }))
+
+        const state = get()
+        const selected = resolveActiveGarage(state.garages, state.activeGarageId, user)
+        if (state.activeGarageId !== selected?.id) {
+          const garageCars = carsInGarage(state.cars, selected?.id)
+          set({ activeGarageId: selected?.id ?? null, activeCarId: garageCars[0]?.id ?? null })
+        }
+      },
+
+      addCarToFamilyGarage: (familyGarageId, carId) =>
+        set((state) => {
+          const user = currentAuthUser()
+          const familyGarage = state.garages.find(
+            (garage) =>
+              garage.id === familyGarageId &&
+              garage.kind === 'family' &&
+              isGarageMember(garage, user?.id, user?.email),
+          )
+          const car = state.cars.find((item) => item.id === carId)
+          const homeGarage = state.garages.find((garage) => garage.id === car?.garageId)
+          if (!familyGarage || !car || homeGarage?.ownerId !== user?.id) return state
+
+          return {
+            cars: state.cars.map((item) =>
+              item.id === carId
+                ? {
+                    ...item,
                     sharedGarageIds: [
-                      ...new Set([...(car.sharedGarageIds ?? []), familyGarageId]),
+                      ...new Set([...(item.sharedGarageIds ?? []), familyGarageId]),
                     ],
                   }
-                : car,
+                : item,
             ),
           }
         }),
 
       removeCarFromFamilyGarage: (familyGarageId, carId) =>
-        set((state) => ({
-          cars: state.cars.map((car) => {
-            if (car.id !== carId || !car.sharedGarageIds?.includes(familyGarageId)) return car
+        set((state) => {
+          const user = currentAuthUser()
+          const familyGarage = state.garages.find(
+            (garage) =>
+              garage.id === familyGarageId &&
+              garage.kind === 'family' &&
+              isGarageMember(garage, user?.id, user?.email),
+          )
+          const car = state.cars.find((item) => item.id === carId)
+          if (!familyGarage || !car || !car.sharedGarageIds?.includes(familyGarageId)) {
+            return state
+          }
 
-            const sharedGarageIds = car.sharedGarageIds.filter(
+          const homeGarage = state.garages.find((garage) => garage.id === car.garageId)
+          const canRemove =
+            familyGarage.ownerId === user?.id || homeGarage?.ownerId === user?.id
+          if (!canRemove) return state
+
+          const cars = state.cars.map((item) => {
+            if (item.id !== carId) return item
+
+            const sharedGarageIds = item.sharedGarageIds?.filter(
               (garageId) => garageId !== familyGarageId,
-            )
+            ) ?? []
             return sharedGarageIds.length > 0
-              ? { ...car, sharedGarageIds }
-              : { ...car, sharedGarageIds: undefined }
-          }),
-        })),
+              ? { ...item, sharedGarageIds }
+              : { ...item, sharedGarageIds: undefined }
+          })
+          const activeCarId =
+            state.activeGarageId === familyGarageId && state.activeCarId === carId
+              ? (carsInGarage(cars, familyGarageId)[0]?.id ?? null)
+              : state.activeCarId
+
+          return { cars, activeCarId }
+        }),
 
       removeGarage: (garageId) =>
         set((state) => {
+          const user = currentAuthUser()
+          const garage = state.garages.find((item) => item.id === garageId)
+          // Удалять можно только созданный пользователем семейный гараж.
+          if (!garage || garage.kind !== 'family' || garage.ownerId !== user?.id) {
+            return state
+          }
+
           const garageCarIds = new Set(
             state.cars.filter((car) => car.garageId === garageId).map((car) => car.id),
           )
+          const remainingGarages = state.garages.filter((item) => item.id !== garageId)
+          const cars = state.cars
+            .filter((car) => car.garageId !== garageId)
+            .map((car) => {
+              if (!car.sharedGarageIds?.includes(garageId)) return car
+
+              const sharedGarageIds = car.sharedGarageIds.filter((id) => id !== garageId)
+              return sharedGarageIds.length > 0
+                ? { ...car, sharedGarageIds }
+                : { ...car, sharedGarageIds: undefined }
+            })
+          const selected = resolveActiveGarage(
+            remainingGarages,
+            state.activeGarageId === garageId ? null : state.activeGarageId,
+            user,
+          )
+          const garageCars = carsInGarage(cars, selected?.id)
+          const activeCarId =
+            state.activeCarId &&
+            !garageCarIds.has(state.activeCarId) &&
+            garageCars.some((car) => car.id === state.activeCarId)
+              ? state.activeCarId
+              : (garageCars[0]?.id ?? null)
 
           return {
-            garages: state.garages.filter((garage) => garage.id !== garageId),
-            cars: state.cars
-              .filter((car) => car.garageId !== garageId)
-              .map((car) => {
-                if (!car.sharedGarageIds?.includes(garageId)) return car
-
-                const sharedGarageIds = car.sharedGarageIds.filter((id) => id !== garageId)
-                return sharedGarageIds.length > 0
-                  ? { ...car, sharedGarageIds }
-                  : { ...car, sharedGarageIds: undefined }
-              }),
+            garages: remainingGarages,
+            cars,
             entries: state.entries.filter((entry) => !garageCarIds.has(entry.carId)),
             reminders: state.reminders.filter((reminder) => !garageCarIds.has(reminder.carId)),
-            activeCarId:
-              state.activeCarId && garageCarIds.has(state.activeCarId)
-                ? null
-                : state.activeCarId,
+            activeGarageId: selected?.id ?? null,
+            activeCarId,
           }
         }),
 
-      addCar: (car) => {
-        const userId = useAuthStore.getState().currentUserId
-        if (!userId) throw new Error('Нет активного пользователя')
+      deleteUserData: (userId) => {
+        // Демо-аккаунт и его предзаполненный гараж должны переживать перезагрузку.
+        if (userId === DEMO_USER_ID) return
 
-        const garageId = get().ensureUserGarage(userId)
+        const user = authUserById(userId)
+        if (!user) return
+
+        const userEmail = normalizeEmail(user.email)
+
+        set((state) => {
+          const ownedGarageIds = new Set(
+            state.garages
+              .filter((garage) => garage.ownerId === userId)
+              .map((garage) => garage.id),
+          )
+          const removedCarIds = new Set(
+            state.cars
+              .filter((car) => ownedGarageIds.has(car.garageId))
+              .map((car) => car.id),
+          )
+
+          const garages = state.garages
+            .filter((garage) => !ownedGarageIds.has(garage.id))
+            .map((garage) => {
+              if (garage.kind !== 'family' || !userEmail) return garage
+
+              const memberEmails = garage.memberEmails.filter(
+                (email) => normalizeEmail(email) !== userEmail,
+              )
+              return memberEmails.length === garage.memberEmails.length
+                ? garage
+                : { ...garage, memberEmails }
+            })
+
+          const cars = state.cars
+            .filter((car) => !removedCarIds.has(car.id))
+            .map((car) => {
+              if (!car.sharedGarageIds?.length) return car
+
+              const sharedGarageIds = car.sharedGarageIds.filter(
+                (garageId) => !ownedGarageIds.has(garageId),
+              )
+              if (sharedGarageIds.length === car.sharedGarageIds.length) return car
+
+              return sharedGarageIds.length > 0
+                ? { ...car, sharedGarageIds }
+                : { ...car, sharedGarageIds: undefined }
+            })
+
+          return {
+            garages,
+            cars,
+            entries: state.entries.filter((entry) => !removedCarIds.has(entry.carId)),
+            reminders: state.reminders.filter(
+              (reminder) => !removedCarIds.has(reminder.carId),
+            ),
+            activeGarageId: null,
+            activeCarId: null,
+          }
+        })
+      },
+
+      addCar: (car) => {
+        const user = currentAuthUser()
+        if (!user) throw new Error('Нет активного пользователя')
+
+        const personalGarageId = get().ensureUserGarage(user.id)
+        const state = get()
+        const targetGarage = resolveActiveGarage(
+          state.garages,
+          state.activeGarageId,
+          user,
+        )
+        const garageId = targetGarage?.id ?? personalGarageId
         const id = createId()
         const createdAt = new Date().toISOString()
         const preset = presetFor(car)
@@ -492,12 +799,20 @@ export const useGarageStore = create<GarageState>()(
         })),
 
       removeCar: (id) =>
-        set((state) => ({
-          cars: state.cars.filter((car) => car.id !== id),
-          entries: state.entries.filter((entry) => entry.carId !== id),
-          reminders: state.reminders.filter((reminder) => reminder.carId !== id),
-          activeCarId: state.activeCarId === id ? null : state.activeCarId,
-        })),
+        set((state) => {
+          const cars = state.cars.filter((car) => car.id !== id)
+          const activeCarId =
+            state.activeCarId === id
+              ? (carsInGarage(cars, state.activeGarageId)[0]?.id ?? null)
+              : state.activeCarId
+
+          return {
+            cars,
+            entries: state.entries.filter((entry) => entry.carId !== id),
+            reminders: state.reminders.filter((reminder) => reminder.carId !== id),
+            activeCarId,
+          }
+        }),
 
       setCarPhoto: (carId, slot, dataUrl) =>
         set((state) => ({
@@ -594,13 +909,15 @@ export const useGarageStore = create<GarageState>()(
         cars: state.cars,
         entries: state.entries,
         reminders: state.reminders,
+        activeGarageId: state.activeGarageId,
         activeCarId: state.activeCarId,
       }),
-      migrate: (persisted, version) => {
+      migrate: (persisted) => {
         const previous = (persisted ?? {}) as PersistedGarageState
         const userId = useAuthStore.getState().currentUserId ?? DEMO_USER_ID
 
-        if (version >= STORE_VERSION && Array.isArray(previous.garages)) {
+        // Версии 11+ уже хранят гаражи; старые данные мигрируют как общий гараж.
+        if (Array.isArray(previous.garages)) {
           return normalizeGarageState(previous, userId)
         }
 

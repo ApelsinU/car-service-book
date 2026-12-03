@@ -1,7 +1,9 @@
 import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../auth/authStore'
 import Layout from './Layout'
+import AccountPage from '../pages/AccountPage'
 import CarsPage from '../pages/CarsPage'
+import FamilyGaragePage from '../pages/FamilyGaragePage'
 import JournalPage from '../pages/JournalPage'
 import LoginPage from '../pages/LoginPage'
 import NewCarPage from '../pages/NewCarPage'
@@ -38,7 +40,9 @@ const router = createBrowserRouter(
       ),
       children: [
         { path: '/', element: <CarsPage /> },
+        { path: '/account', element: <AccountPage /> },
         { path: '/cars/new', element: <NewCarPage /> },
+        { path: '/family', element: <FamilyGaragePage /> },
         { path: '/journal', element: <JournalPage /> },
         { path: '/stats', element: <StatsPage /> },
         { path: '/new', element: <NewEntryPage /> },

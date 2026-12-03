@@ -20,18 +20,45 @@ function entryLabel(count: number): string {
 }
 
 export default function CarsPage() {
-  const { cars, entries, reminders } = useMyGarage()
+  const { cars, entries, reminders, garage, personalGarage } = useMyGarage()
   const activeCarId = useGarageStore((state) => state.activeCarId)
   const setActiveCar = useGarageStore((state) => state.setActiveCar)
   const updateCar = useGarageStore((state) => state.updateCar)
   const removeCar = useGarageStore((state) => state.removeCar)
+  const removeCarFromFamilyGarage = useGarageStore(
+    (state) => state.removeCarFromFamilyGarage,
+  )
 
   const activeCar = cars.find((car) => car.id === activeCarId) ?? cars[0] ?? null
   const activeEntries = activeCar ? entriesForCar(entries, activeCar.id) : []
   const activeReminders = activeCar ? reminders.filter((item) => item.carId === activeCar.id) : []
+  const isFamilyGarage = garage?.kind === 'family'
+  const isSharedCar = Boolean(
+    activeCar && garage && activeCar.garageId !== garage.id,
+  )
+  const canRemoveSharedCar =
+    isSharedCar &&
+    Boolean(
+      activeCar &&
+        garage &&
+        (garage.ownerId === personalGarage?.ownerId ||
+          activeCar.garageId === personalGarage?.id),
+    )
+  const canDeleteActiveCar = Boolean(
+    activeCar &&
+      !isSharedCar &&
+      (!isFamilyGarage || garage?.ownerId === personalGarage?.ownerId),
+  )
 
   const totalMileage = cars.reduce((sum, car) => sum + car.mileage, 0)
   const grandTotal = sumEntries(entries)
+
+  const title = isFamilyGarage ? garage?.name ?? 'Семейный гараж' : 'Личный кабинет'
+  const subtitle = isFamilyGarage
+    ? `Семейный гараж · доступ по email: ${formatNumber(
+        garage?.memberEmails.length ?? 0,
+      )} · авто синхронизированы с личными гаражами участников`
+    : 'Технические досье ваших автомобилей — фото, параметры и журнал работ'
 
   const setCarField = (car: Car, key: 'year' | 'mileage', value: string) => {
     updateCar(car.id, { [key]: Number(value) || 0 })
@@ -45,10 +72,13 @@ export default function CarsPage() {
 
   return (
     <Page
-      title="Личный кабинет"
-      subtitle="Технические досье ваших автомобилей — фото, параметры и журнал работ"
+      title={title}
+      subtitle={subtitle}
       actions={
         <>
+          <Link className="btn" to="/family">
+            {isFamilyGarage ? 'НАСТРОЙКИ ГАРАЖА' : 'СЕМЕЙНЫЙ ГАРАЖ'}
+          </Link>
           <Link className={`btn${cars.length === 0 ? ' btn-primary' : ''}`} to="/cars/new">
             + НОВОЕ АВТО
           </Link>
@@ -58,33 +88,38 @@ export default function CarsPage() {
         </>
       }
     >
-      <div className="stats">
-        <div className="stat">
-          <span className="stat-label">01 / Автомобилей</span>
-          <span className="stat-value">{formatNumber(cars.length)}</span>
+      {cars.length > 0 && (
+        <div className="stats">
+          <div className="stat">
+            <span className="stat-label">01 / Автомобилей</span>
+            <span className="stat-value">{formatNumber(cars.length)}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-label">02 / Суммарный пробег</span>
+            <span className="stat-value">{formatMileage(totalMileage)}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-label">03 / Запчасти</span>
+            <span className="stat-value">{formatMoney(grandTotal.parts)}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-label">04 / Работы</span>
+            <span className="stat-value">{formatMoney(grandTotal.work)}</span>
+          </div>
+          <div className="stat stat-total">
+            <span className="stat-label">05 / Всего расходов</span>
+            <span className="stat-value">{formatMoney(grandTotal.total)}</span>
+          </div>
         </div>
-        <div className="stat">
-          <span className="stat-label">02 / Суммарный пробег</span>
-          <span className="stat-value">{formatMileage(totalMileage)}</span>
-        </div>
-        <div className="stat">
-          <span className="stat-label">03 / Запчасти</span>
-          <span className="stat-value">{formatMoney(grandTotal.parts)}</span>
-        </div>
-        <div className="stat">
-          <span className="stat-label">04 / Работы</span>
-          <span className="stat-value">{formatMoney(grandTotal.work)}</span>
-        </div>
-        <div className="stat stat-total">
-          <span className="stat-label">05 / Всего расходов</span>
-          <span className="stat-value">{formatMoney(grandTotal.total)}</span>
-        </div>
-      </div>
+      )}
 
       <section className="garage-index">
         <div className="garage-index-head">
           <h2 className="panel-title">АВТОПАРК</h2>
-          <span>ВАШ ГАРАЖ · {formatNumber(cars.length)} АВТО</span>
+          <span>
+            {garage?.kind === 'family' ? 'СЕМЕЙНЫЙ ГАРАЖ' : 'ВАШ ГАРАЖ'} ·{' '}
+            {formatNumber(cars.length)} АВТО
+          </span>
         </div>
         <div className="garage-tabs">
           {cars.map((car, index) => {
@@ -136,10 +171,26 @@ export default function CarsPage() {
           })}
           {cars.length === 0 && (
             <div className="garage-empty">
-              <p className="empty">В гараже пока нет автомобилей</p>
-              <Link className="btn btn-primary" to="/cars/new">
-                Добавить автомобиль
-              </Link>
+              <p className="empty">
+                {isFamilyGarage
+                  ? 'В семейном гараже пока нет автомобилей'
+                  : 'Ваш гараж пока пуст'}
+              </p>
+              {!isFamilyGarage && (
+                <p className="garage-empty-hint">
+                  Создайте первый автомобиль — и здесь появится его досье,
+                  журнал работ, расходы и напоминания.
+                </p>
+              )}
+              {isFamilyGarage ? (
+                <Link className="btn btn-primary" to="/family">
+                  Добавить авто из личного гаража
+                </Link>
+              ) : (
+                <Link className="btn btn-primary" to="/cars/new">
+                  Создать новое авто
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -152,20 +203,53 @@ export default function CarsPage() {
           <section className="panel car-settings">
             <div className="panel-head">
               <h2 className="panel-title">ПАРАМЕТРЫ АВТОМОБИЛЯ</h2>
-              <button
-                className="btn btn-sm btn-danger"
-                type="button"
-                onClick={() => {
-                  if (
-                    window.confirm(`Удалить ${activeCar.make} ${activeCar.model} и все записи журнала?`)
-                  ) {
-                    removeCar(activeCar.id)
-                  }
-                }}
-              >
-                УДАЛИТЬ АВТО
-              </button>
+              {isSharedCar
+                ? canRemoveSharedCar && (
+                    <button
+                      className="btn btn-sm btn-danger"
+                      type="button"
+                      onClick={() => {
+                        if (
+                          garage &&
+                          window.confirm(
+                            `Убрать ${activeCar.make} ${activeCar.model} из семейного гаража? Авто и журнал останутся у владельца.`,
+                          )
+                        ) {
+                          removeCarFromFamilyGarage(garage.id, activeCar.id)
+                        }
+                      }}
+                    >
+                      УБРАТЬ ИЗ ГАРАЖА
+                    </button>
+                  )
+                : canDeleteActiveCar && (
+                    <button
+                      className="btn btn-sm btn-danger"
+                      type="button"
+                      onClick={() => {
+                        const shared = activeCar.sharedGarageIds?.length
+                          ? ' Авто также исчезнет из семейных гаражей.'
+                          : ''
+                        if (
+                          window.confirm(
+                            `Удалить ${activeCar.make} ${activeCar.model} и все записи журнала?${shared}`,
+                          )
+                        ) {
+                          removeCar(activeCar.id)
+                        }
+                      }}
+                    >
+                      УДАЛИТЬ АВТО
+                    </button>
+                  )}
             </div>
+
+            {isSharedCar && (
+              <p className="field-hint car-shared-hint">
+                Это авто из личного гаража участника. Правки карточки, журнала и
+                фото сразу видны во всех гаражах, где оно добавлено.
+              </p>
+            )}
 
             <CarBadge make={activeCar.make} model={activeCar.model} meta={activeMeta} />
 

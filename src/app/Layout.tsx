@@ -10,6 +10,7 @@ import './Layout.scss'
 
 const LINKS = [
   { to: '/', label: 'Мои авто', end: true },
+  { to: '/family', label: 'Семейный гараж', end: false },
   { to: '/journal', label: 'Журнал', end: false },
   { to: '/stats', label: 'Статистика', end: false },
   { to: '/new', label: 'Новая запись', end: false },
@@ -22,9 +23,11 @@ export default function Layout() {
   const currentUser = useAuthStore((state) =>
     state.users.find((user) => user.id === state.currentUserId),
   )
+  const currentUserId = useAuthStore((state) => state.currentUserId)
   const logout = useAuthStore((state) => state.logout)
-  const { cars } = useMyGarage()
+  const { cars, garage, garages } = useMyGarage()
   const activeCarId = useGarageStore((state) => state.activeCarId)
+  const setActiveGarage = useGarageStore((state) => state.setActiveGarage)
   const ensureUserGarage = useGarageStore((state) => state.ensureUserGarage)
 
   const activeCar = cars.find((car) => car.id === activeCarId) ?? cars[0] ?? null
@@ -36,8 +39,8 @@ export default function Layout() {
     : null
 
   useEffect(() => {
-    if (currentUser) ensureUserGarage(currentUser.id)
-  }, [currentUser, ensureUserGarage])
+    if (currentUserId) ensureUserGarage(currentUserId, true)
+  }, [currentUserId, ensureUserGarage])
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -106,8 +109,34 @@ export default function Layout() {
             ))}
           </nav>
 
+          {garages.length > 0 && (
+            <label className="shell-garage">
+              <span className="shell-garage-label">Гараж</span>
+              <select
+                className="shell-garage-select"
+                value={garage?.id ?? ''}
+                onChange={(event) => setActiveGarage(event.target.value)}
+              >
+                {garages.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.kind === 'family' ? 'Семейный · ' : 'Личный · '}
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           <div className="shell-user">
-            <span className="user">ПОЛЬЗОВАТЕЛЬ / {currentUser?.login ?? '—'}</span>
+            <NavLink
+              className={({ isActive }) =>
+                isActive ? 'user is-active' : 'user'
+              }
+              to="/account"
+              title="Открыть личный кабинет"
+            >
+              ПОЛЬЗОВАТЕЛЬ / {currentUser?.login ?? '—'}
+            </NavLink>
             <button className="btn btn-sm" type="button" onClick={logout}>
               Выйти
             </button>
