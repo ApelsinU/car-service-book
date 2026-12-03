@@ -1,6 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useState, type CSSProperties } from 'react'
-import { getPreset, presetDimension, presetHeroPhoto, presetPhotos } from '../lib/carPresets'
+import {
+  defaultPhotos,
+  getPreset,
+  presetDimension,
+  presetHeroPhoto,
+  presetPhotos,
+} from '../lib/carPresets'
 import { elcatsUrl } from '../lib/elcats'
 import { formatDate, formatMoney, formatNumber } from '../lib/format'
 import { useImageBackgroundColor } from '../lib/imageBackground'
@@ -18,9 +24,10 @@ interface Props {
 export default function CarDossier({ car, entries, reminders }: Props) {
   const preset = getPreset(car)
   const presetViews = presetPhotos(preset)
-  const photos = car.photos && Object.keys(car.photos).length > 0 ? car.photos : presetViews
+  // Недостающие ракурсы (например, у нового авто) закрываем резервными видами.
+  const photos = { ...defaultPhotos(), ...presetViews, ...car.photos }
   const coloredHero = presetHeroPhoto(preset, true)
-  const schematicHero = presetHeroPhoto(preset) ?? presetViews.main ?? photos.main
+  const schematicHero = presetHeroPhoto(preset) ?? photos.main
   const [heroColored, setHeroColored] = useState(false)
   const heroBackground = useImageBackgroundColor(
     heroColored && coloredHero ? coloredHero : schematicHero,

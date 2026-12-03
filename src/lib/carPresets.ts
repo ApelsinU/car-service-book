@@ -1,5 +1,6 @@
 import type { Car, CarPhotos } from '../types'
 import { assetUrl } from './assetUrl'
+import { createId } from './id'
 
 export interface Dimension {
   label: string
@@ -30,8 +31,8 @@ export interface CarPreset {
 }
 
 /**
- * Единственный источник моделей в приложении: выбор марки/модели больше не
- * предоставляется пользователю. Шесть машин создаются в гараже при первом входе.
+ * Справочник предустановленных моделей: из него создаются стартовые авто и
+ * подтягиваются технические характеристики для совпавших марок/моделей.
  */
 export const CAR_PRESETS: CarPreset[] = [
   {
@@ -223,22 +224,23 @@ export const CAR_PRESETS: CarPreset[] = [
   },
 ]
 
-/** Ключи вырезанных видов из public/assets/banner-views (исходники не меняются). */
-const BANNER_KEYS: Record<string, string> = {
-  'preset-bmw-e36': 'bmw',
-  'preset-mercedes-c207': 'mercedes',
-  'preset-geely-atlas': 'geely',
-  'preset-peugeot-301': 'peugeot',
+/** Папки вырезанных видов в public/assets/car-banners (исходники не меняются). */
+const BANNER_DIRS: Record<string, string> = {
+  'preset-bmw-e36': 'bmw-e36',
+  'preset-mercedes-c207': 'mercedes-w212',
+  'preset-geely-atlas': 'geely-atlas',
+  'preset-peugeot-301': 'peugeout-301',
   'preset-kia-sorento': 'kia-sorento',
-  'preset-yamaha-mt07': 'yamaha',
+  'preset-yamaha-mt07': 'yamaha-xj900s',
 }
 
-/** Стандартные виды автомобиля для шаблона фотографий. */
-export function presetPhotos(preset: CarPreset): CarPhotos {
-  const key = BANNER_KEYS[preset.id]
-  if (!key) return {}
+/** Резервные виды авто для моделей без собственных изображений. */
+export const DEFAULT_PHOTOS_DIR = 'default'
 
-  const view = (name: string) => assetUrl(`/assets/banner-views/${key}-${name}.webp`)
+/** Стандартные виды-заглушки: используются для новых авто и неизвестных моделей. */
+export function defaultPhotos(): CarPhotos {
+  const view = (name: string) =>
+    assetUrl(`/assets/car-banners/${DEFAULT_PHOTOS_DIR}/${name}.webp`)
 
   return {
     main: view('main'),
@@ -249,7 +251,23 @@ export function presetPhotos(preset: CarPreset): CarPhotos {
   }
 }
 
-/** Пресеты, у которых есть цветная версия главного фото (-main-colored.webp). */
+/** Стандартные виды автомобиля для шаблона фотографий. */
+export function presetPhotos(preset: CarPreset): CarPhotos {
+  const dir = BANNER_DIRS[preset.id]
+  if (!dir) return {}
+
+  const view = (name: string) => assetUrl(`/assets/car-banners/${dir}/${name}.webp`)
+
+  return {
+    main: view('main'),
+    front: view('front'),
+    rear: view('rear'),
+    profile: view('profile'),
+    top: view('top'),
+  }
+}
+
+/** Пресеты, у которых есть цветная версия главного фото (main-colored.webp). */
 const COLORED_MAIN_IDS = new Set([
   'preset-bmw-e36',
   'preset-mercedes-c207',
@@ -261,10 +279,10 @@ const COLORED_MAIN_IDS = new Set([
 
 /** Главное фото пресета: схематическое или цветное (если оно есть). */
 export function presetHeroPhoto(preset: CarPreset, colored = false): string | undefined {
-  const key = BANNER_KEYS[preset.id]
-  if (!key || (colored && !COLORED_MAIN_IDS.has(preset.id))) return undefined
+  const dir = BANNER_DIRS[preset.id]
+  if (!dir || (colored && !COLORED_MAIN_IDS.has(preset.id))) return undefined
 
-  return assetUrl(`/assets/banner-views/${key}-main${colored ? '-colored' : ''}.webp`)
+  return assetUrl(`/assets/car-banners/${dir}/${colored ? 'main-colored' : 'main'}.webp`)
 }
 
 /** Значение размерной линии с учётом подмены подписи (например, колея → шина). */
@@ -311,10 +329,13 @@ function normalized(value: string): string {
 }
 
 /** Возвращает хардкод-спецификацию для авто из гаража. */
-export function getPreset(car: Pick<Car, 'id' | 'make' | 'model' | 'year'>): CarPreset {
+export function getPreset(
+  car: Pick<Car, 'id' | 'make' | 'model' | 'year' | 'presetId'>,
+): CarPreset {
   return (
     CAR_PRESETS.find(
       (preset) =>
+        preset.id === car.presetId ||
         preset.id === car.id ||
         normalized(`${preset.make}${preset.model}`) === normalized(`${car.make}${car.model}`),
     ) ?? { ...FALLBACK, make: car.make, model: car.model, year: car.year }
@@ -322,9 +343,11 @@ export function getPreset(car: Pick<Car, 'id' | 'make' | 'model' | 'year'>): Car
 }
 
 /** Шаблонная запись гаража для предустановленной модели. */
-export function presetToCar(preset: CarPreset): Car {
+export function presetToCar(preset: CarPreset, garageId: string): Car {
   return {
-    id: preset.id,
+    id: createId(),
+    garageId,
+    presetId: preset.id,
     make: preset.make,
     model: preset.model,
     year: preset.year,

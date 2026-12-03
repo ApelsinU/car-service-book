@@ -74,9 +74,11 @@ export default function JournalPage() {
 
       const state = useGarageStore.getState()
       const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
-      let target = carFilter ? state.cars.find((item) => item.id === carFilter) : undefined
+      // Ищем только среди авто текущего пользователя, иначе импорт может
+      // дописать записи в чужой гараж.
+      let target = carFilter ? cars.find((item) => item.id === carFilter) : undefined
       if (!target && sourceCar) {
-        target = state.cars.find(
+        target = cars.find(
           (item) =>
             same(item.make, sourceCar.make) && same(item.model, sourceCar.model),
         )

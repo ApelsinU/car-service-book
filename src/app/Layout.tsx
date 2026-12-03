@@ -5,6 +5,7 @@ import { useAuthStore } from '../auth/authStore'
 import { assetUrl } from '../lib/assetUrl'
 import { getPreset, presetHeroPhoto } from '../lib/carPresets'
 import { useGarageStore } from '../store/useGarageStore'
+import { useMyGarage } from '../store/useMyGarage'
 import './Layout.scss'
 
 const LINKS = [
@@ -22,22 +23,21 @@ export default function Layout() {
     state.users.find((user) => user.id === state.currentUserId),
   )
   const logout = useAuthStore((state) => state.logout)
-  const cars = useGarageStore((state) => state.cars)
+  const { cars } = useMyGarage()
   const activeCarId = useGarageStore((state) => state.activeCarId)
-  const ensurePresets = useGarageStore((state) => state.ensurePresets)
-  const hasHydrated = useGarageStore((state) => state.hasHydrated)
+  const ensureUserGarage = useGarageStore((state) => state.ensureUserGarage)
 
   const activeCar = cars.find((car) => car.id === activeCarId) ?? cars[0] ?? null
   const activePreset = activeCar ? getPreset(activeCar) : null
   const activeCarPhoto = activeCar
-    ? presetHeroPhoto(activePreset!, true) ||
-      activeCar.photos?.main ||
+    ? activeCar.photos?.main ||
+      (activePreset ? presetHeroPhoto(activePreset, true) : null) ||
       (activePreset ? presetHeroPhoto(activePreset) : null)
     : null
 
   useEffect(() => {
-    if (hasHydrated) ensurePresets()
-  }, [hasHydrated, ensurePresets])
+    if (currentUser) ensureUserGarage(currentUser.id)
+  }, [currentUser, ensureUserGarage])
 
   useEffect(() => {
     const ctx = gsap.context(() => {

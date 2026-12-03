@@ -176,6 +176,18 @@
   overflow-wrap: anywhere;
 }
 
+.garage-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 14px 24px;
+
+  .empty {
+    padding: 0;
+  }
+}
+
 .car-settings {
   .car-badge {
     margin-bottom: 16px;

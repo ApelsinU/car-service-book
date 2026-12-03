@@ -8,6 +8,8 @@ export type AuthError = 'invalid-credentials' | 'login-taken' | 'invalid-input'
 export interface AuthUser {
   id: string
   login: string
+  /** Появится при переходе на вход по email; нужен для доступа к семейным гаражам. */
+  email?: string
   salt: string
   passwordHash: string
   createdAt: string
@@ -24,9 +26,11 @@ export const AUTH_ERRORS: Record<AuthError, string> = {
 
 export const DEMO_CREDENTIALS = { login: 'demo', password: 'demo12345' }
 
+export const DEMO_USER_ID = 'demo-user'
+
 /** Демо-аккаунт для свежего localStorage: пароль уже хэширован с солью. */
 const DEMO_USER: AuthUser = {
-  id: 'demo-user',
+  id: DEMO_USER_ID,
   login: DEMO_CREDENTIALS.login,
   salt: 'car-service-book-demo-salt',
   passwordHash: '8413ea22dd7aecf6c9051bc06e6f991de8c89f9007ce083b72c398a46eea15f1',

@@ -48,9 +48,14 @@ export default function CarsPage() {
       title="Личный кабинет"
       subtitle="Технические досье ваших автомобилей — фото, параметры и журнал работ"
       actions={
-        <Link className="btn btn-primary" to="/new">
-          + НОВАЯ ЗАПИСЬ
-        </Link>
+        <>
+          <Link className={`btn${cars.length === 0 ? ' btn-primary' : ''}`} to="/cars/new">
+            + НОВОЕ АВТО
+          </Link>
+          <Link className="btn btn-primary" to="/new">
+            + НОВАЯ ЗАПИСЬ
+          </Link>
+        </>
       }
     >
       <div className="stats">
@@ -79,7 +84,7 @@ export default function CarsPage() {
       <section className="garage-index">
         <div className="garage-index-head">
           <h2 className="panel-title">АВТОПАРК</h2>
-          <span>ФИКСИРОВАННЫЙ КАТАЛОГ · {formatNumber(cars.length)} АВТО</span>
+          <span>ВАШ ГАРАЖ · {formatNumber(cars.length)} АВТО</span>
         </div>
         <div className="garage-tabs">
           {cars.map((car, index) => {
@@ -129,7 +134,14 @@ export default function CarsPage() {
               </button>
             )
           })}
-          {cars.length === 0 && <p className="empty">В гараже пока нет автомобилей</p>}
+          {cars.length === 0 && (
+            <div className="garage-empty">
+              <p className="empty">В гараже пока нет автомобилей</p>
+              <Link className="btn btn-primary" to="/cars/new">
+                Добавить автомобиль
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 

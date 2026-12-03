@@ -4,6 +4,7 @@ import Layout from './Layout'
 import CarsPage from '../pages/CarsPage'
 import JournalPage from '../pages/JournalPage'
 import LoginPage from '../pages/LoginPage'
+import NewCarPage from '../pages/NewCarPage'
 import NewEntryPage from '../pages/NewEntryPage'
 import StatsPage from '../pages/StatsPage'
 
@@ -37,6 +38,7 @@ const router = createBrowserRouter(
       ),
       children: [
         { path: '/', element: <CarsPage /> },
+        { path: '/cars/new', element: <NewCarPage /> },
         { path: '/journal', element: <JournalPage /> },
         { path: '/stats', element: <StatsPage /> },
         { path: '/new', element: <NewEntryPage /> },

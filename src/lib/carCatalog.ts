@@ -1,6 +1,6 @@
 import catalog from '../data/car-catalog.json'
 import { assetUrl } from './assetUrl'
-import { getPresetBanner } from './carPresets'
+import { defaultPhotos, getPresetBanner } from './carPresets'
 
 /** Значение в <select>, означающее «ввести вручную». */
 export const CUSTOM_OPTION = '__custom__'
@@ -56,30 +56,26 @@ export function hasModel(makeName: string, modelName: string): boolean {
   return modelsOf(makeName).some((model) => model.toLowerCase() === query)
 }
 
-/** Цветной логотип марки из cardog-ai/icons, либо null. */
+/** Марки, для которых в public/assets/car-models есть логотип. */
+const BRAND_LOGO_SLUGS = new Set(['bmw', 'kia', 'mercedes-benz'])
+
+/** Цветной логотип марки из cardog-ai/icons, либо null (тогда рисуем букву). */
 export function getBrandLogo(makeName: string): string | null {
   const make = findMake(makeName)
-  return make ? assetUrl(`/assets/car-brands/${make.slug}.svg`) : null
+  return make && BRAND_LOGO_SLUGS.has(make.slug)
+    ? assetUrl(`/assets/car-models/${make.slug}.svg`)
+    : null
 }
 
 /**
  * Баннер автомобиля.
  *
  * Точное совпадение марка + модель -> баннер модели;
- * известная марка, но модель не из каталога -> баннер марки;
- * всё остальное -> null.
+ * любое другое авто -> резервный баннер из папки default.
  */
 export function getCarBanner(makeName: string, modelName: string): string | null {
   const presetBanner = getPresetBanner(makeName, modelName)
   if (presetBanner) return presetBanner
 
-  const make = findMake(makeName)
-  if (!make) return null
-
-  const model = modelName.trim()
-  if (model && hasModel(make.name, model)) {
-    return assetUrl(`/assets/car-banners/${make.slug}--${slugify(model)}.svg`)
-  }
-
-  return assetUrl(`/assets/car-banners/${make.slug}.svg`)
+  return defaultPhotos().main ?? null
 }

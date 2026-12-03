@@ -10,11 +10,11 @@
       "mileage": 100200,
       "createdAt": "2026-09-29T14:15:38.945Z",
       "photos": {
-        "main": "assets/banner-views/kia-sorento-main.webp",
-        "front": "assets/banner-views/kia-sorento-front.webp",
-        "rear": "assets/banner-views/kia-sorento-rear.webp",
-        "profile": "assets/banner-views/kia-sorento-profile.webp",
-        "top": "assets/banner-views/kia-sorento-top.webp"
+        "main": "assets/car-banners/kia-sorento/main.webp",
+        "front": "assets/car-banners/kia-sorento/front.webp",
+        "rear": "assets/car-banners/kia-sorento/rear.webp",
+        "profile": "assets/car-banners/kia-sorento/profile.webp",
+        "top": "assets/car-banners/kia-sorento/top.webp"
       }
     },
     {
@@ -27,11 +27,11 @@
       "mileage": 0,
       "createdAt": "2026-11-27T12:51:00.516Z",
       "photos": {
-        "main": "assets/banner-views/bmw-main.webp",
-        "front": "assets/banner-views/bmw-front.webp",
-        "rear": "assets/banner-views/bmw-rear.webp",
-        "profile": "assets/banner-views/bmw-profile.webp",
-        "top": "assets/banner-views/bmw-top.webp"
+        "main": "assets/car-banners/bmw-e36/main.webp",
+        "front": "assets/car-banners/bmw-e36/front.webp",
+        "rear": "assets/car-banners/bmw-e36/rear.webp",
+        "profile": "assets/car-banners/bmw-e36/profile.webp",
+        "top": "assets/car-banners/bmw-e36/top.webp"
       }
     },
     {
@@ -44,11 +44,11 @@
       "mileage": 0,
       "createdAt": "2026-11-27T12:51:00.516Z",
       "photos": {
-        "main": "assets/banner-views/mercedes-main.webp",
-        "front": "assets/banner-views/mercedes-front.webp",
-        "rear": "assets/banner-views/mercedes-rear.webp",
-        "profile": "assets/banner-views/mercedes-profile.webp",
-        "top": "assets/banner-views/mercedes-top.webp"
+        "main": "assets/car-banners/mercedes-w212/main.webp",
+        "front": "assets/car-banners/mercedes-w212/front.webp",
+        "rear": "assets/car-banners/mercedes-w212/rear.webp",
+        "profile": "assets/car-banners/mercedes-w212/profile.webp",
+        "top": "assets/car-banners/mercedes-w212/top.webp"
       }
     },
     {
@@ -61,11 +61,11 @@
       "mileage": 0,
       "createdAt": "2026-11-27T12:51:00.516Z",
       "photos": {
-        "main": "assets/banner-views/geely-main.webp",
-        "front": "assets/banner-views/geely-front.webp",
-        "rear": "assets/banner-views/geely-rear.webp",
-        "profile": "assets/banner-views/geely-profile.webp",
-        "top": "assets/banner-views/geely-top.webp"
+        "main": "assets/car-banners/geely-atlas/main.webp",
+        "front": "assets/car-banners/geely-atlas/front.webp",
+        "rear": "assets/car-banners/geely-atlas/rear.webp",
+        "profile": "assets/car-banners/geely-atlas/profile.webp",
+        "top": "assets/car-banners/geely-atlas/top.webp"
       }
     },
     {
@@ -78,11 +78,11 @@
       "mileage": 0,
       "createdAt": "2026-11-27T12:51:00.516Z",
       "photos": {
-        "main": "assets/banner-views/peugeot-main.webp",
-        "front": "assets/banner-views/peugeot-front.webp",
-        "rear": "assets/banner-views/peugeot-rear.webp",
-        "profile": "assets/banner-views/peugeot-profile.webp",
-        "top": "assets/banner-views/peugeot-top.webp"
+        "main": "assets/car-banners/peugeout-301/main.webp",
+        "front": "assets/car-banners/peugeout-301/front.webp",
+        "rear": "assets/car-banners/peugeout-301/rear.webp",
+        "profile": "assets/car-banners/peugeout-301/profile.webp",
+        "top": "assets/car-banners/peugeout-301/top.webp"
       }
     },
     {
@@ -95,11 +95,11 @@
       "mileage": 0,
       "createdAt": "2026-11-27T14:07:04.636Z",
       "photos": {
-        "main": "assets/banner-views/yamaha-main.webp",
-        "front": "assets/banner-views/yamaha-front.webp",
-        "rear": "assets/banner-views/yamaha-rear.webp",
-        "profile": "assets/banner-views/yamaha-profile.webp",
-        "top": "assets/banner-views/yamaha-top.webp"
+        "main": "assets/car-banners/yamaha-xj900s/main.webp",
+        "front": "assets/car-banners/yamaha-xj900s/front.webp",
+        "rear": "assets/car-banners/yamaha-xj900s/rear.webp",
+        "profile": "assets/car-banners/yamaha-xj900s/profile.webp",
+        "top": "assets/car-banners/yamaha-xj900s/top.webp"
       }
     }
   ],

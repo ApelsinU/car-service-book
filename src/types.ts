@@ -2,8 +2,31 @@ export type PhotoSlot = 'main' | 'front' | 'rear' | 'profile' | 'top'
 
 export type CarPhotos = Partial<Record<PhotoSlot, string>>
 
+export type GarageKind = 'personal' | 'family'
+
+/**
+ * Гараж. У пользователя ровно один личный гараж; семейные гаражи создаются
+ * отдельно и дают доступ перечисленным email.
+ */
+export interface Garage {
+  id: string
+  kind: GarageKind
+  /** Пользователь, создавший гараж. */
+  ownerId: string
+  name: string
+  /** Email участников семейного гаража (в личном всегда пусто). */
+  memberEmails: string[]
+  /** Предустановленные авто уже создавались в этом гараже. */
+  presetsSeeded: boolean
+  createdAt: string
+}
+
 export interface Car {
   id: string
+  /** Гараж, в котором авто было создано (домашний гараж). */
+  garageId: string
+  /** id пресета из CAR_PRESETS, если модель совпала с каталогом. */
+  presetId?: string
   make: string
   model: string
   year: number
@@ -12,6 +35,11 @@ export interface Car {
   mileage: number
   createdAt: string
   photos?: CarPhotos
+  /**
+   * Семейные гаражи, где показывается это же авто. Копий нет: любые правки
+   * карточки сразу видны и владельцу, и участникам семейного гаража.
+   */
+  sharedGarageIds?: string[]
 }
 
 export interface WorkPart {
